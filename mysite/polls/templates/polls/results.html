@@ -1,9 +1,20 @@
-<h1>{{ question.question_text }}</h1>
-
-<ul>
-{% for choice in question.choice_set.all %}
-    <li>{{ choice.choice_text }} -- {{ choice.votes }} vote{{ choice.votes|pluralize }}</li>
-{% endfor %}
-</ul>
-
-<a href="{% url 'polls:detail' question.id %}">Vote again?</a>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Results: {{ question.question_text }}</title>
+</head>
+<body>
+    <p><a href="{% url 'polls:index' %}">All questions</a></p>
+    <h1>Results: {{ question.question_text }}</h1>
+    <ul>
+        {% for choice in question.choices.all %}
+            <li>{{ choice.choice_text }} — {{ choice.votes }} vote{{ choice.votes|pluralize }}</li>
+        {% empty %}
+            <li>No choices have been added.</li>
+        {% endfor %}
+    </ul>
+    <p><a href="{% url 'polls:detail' question.id %}">Back to question</a></p>
+</body>
+</html>

@@ -1,19 +1,39 @@
-<h1>{{ question.question_text }}</h1>
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ question.question_text }}</title>
+</head>
+<body>
+    <p><a href="{% url 'polls:index' %}">All questions</a></p>
+    <h1>{{ question.question_text }}</h1>
+    <p>Voting {% if question.is_active %}closes{% else %}closed{% endif %} at {{ question.ends_at }}.</p>
+    {% if error_message %}<p role="alert"><strong>{{ error_message }}</strong></p>{% endif %}
 
-{% if error_message %}
-    <p><strong>{{ error_message }}</strong></p>
-{% endif %}
+    {% if question.is_active and not has_voted %}
+        {% if user.is_authenticated %}
+            <form action="{% url 'polls:vote' question.id %}" method="post">
+                {% csrf_token %}
+                {% for choice in question.choices.all %}
+                    <div>
+                        <input type="radio" name="choice" id="choice{{ forloop.counter }}" value="{{ choice.id }}" required>
+                        <label for="choice{{ forloop.counter }}">{{ choice.choice_text }}</label>
+                    </div>
+                {% empty %}
+                    <p>No choices have been added to this question.</p>
+                {% endfor %}
+                {% if question.choices.exists %}<button type="submit">Submit vote</button>{% endif %}
+            </form>
+        {% else %}
+            <p><a href="{% url 'polls:login' %}?next={{ request.path }}">Log in</a> to vote.</p>
+        {% endif %}
+    {% elif has_voted %}
+        <p>You have already voted in this question.</p>
+    {% else %}
+        <p>This question is not currently accepting votes.</p>
+    {% endif %}
 
-<form action="{% url 'polls:vote' question.id %}" method="POST">
-    {% csrf_token %}
-    {% for choice in question.choice_set.all %}
-        <input type="radio" name="choice" id="choice{{ forloop.counter }}" value="{{ choice.id }}">
-        <label for="choice{{ forloop.counter }}">{{ choice.choice_text }}</label><br>
-    {% endfor %}
-    <input type="submit" value="Vote">
-</form>
-<ul>
-{% for choice in question.choice_set.all %}
-    <li>{{ choice.choice_text }}</li>
-{% endfor %}
-</ul>
+    <p><a href="{% url 'polls:results' question.id %}">View results</a></p>
+</body>
+</html>

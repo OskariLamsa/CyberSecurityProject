@@ -1,9 +1,48 @@
-{% if latest_question_list %}
-    <ul>
-        {% for question in latest_question_list %}
-            <li><a href="{% url 'polls:detail' question.id %}">{{ question.question_text }}</a></li>
-        {% endfor %}
-    </ul>
-{% else %}
-    <p>No polls are available.</p>
-{% endif %}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Employee polls</title>
+</head>
+<body>
+    <header>
+        <h1>Employee polls</h1>
+        {% if user.is_authenticated %}
+            <p>Signed in as {{ user.username }}.</p>
+            <form action="{% url 'polls:logout' %}" method="post">
+                {% csrf_token %}
+                <button type="submit">Log out</button>
+            </form>
+            <p><a href="{% url 'polls:change_password' %}">Change password</a></p>
+        {% else %}
+            <p><a href="{% url 'polls:login' %}">Log in to vote</a></p>
+        {% endif %}
+
+        {% if perms.polls.add_question %}
+        <p><a href="{% url 'admin:index' %}">Manage questions</a></p>
+        {% endif %}
+
+        {% if not has_changed_password %}
+        <p>You must change your password before voting!</p>
+        {% endif %}
+  
+    </header>
+    <main>
+        <h2>Questions</h2>
+        {% if latest_question_list %}
+            <ul>
+                {% for question in latest_question_list %}
+                    <li>
+                        <a href="{% url 'polls:detail' question.id %}">{{ question.question_text }}</a>
+                        {% if question.is_active %}(Open){% else %}(Closed){% endif %}
+                        <small>Ends {{ question.ends_at }}</small>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No questions are available yet.</p>
+        {% endif %}
+    </main>
+</body>
+</html>
