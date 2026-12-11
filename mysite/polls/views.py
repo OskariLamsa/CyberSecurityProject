@@ -1,11 +1,13 @@
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import PasswordChangeForm
+from django.contrib.auth import update_session_auth_hash
 from django.db import IntegrityError, transaction
 from django.db.models import F
 from django.http import HttpResponseRedirect
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, render, redirect
 from django.urls import reverse
 
-from .models import Choice, Question, Vote, UserProfile
+from .models import Choice, Question, Vote, UserProfile, User
 
 
 def index(request):
@@ -34,46 +36,32 @@ def results(request, question_id):
 
 @login_required
 def submit_password(request):
-    # Only allow POST
-    if request.method != 'POST':
-        return HttpResponseRedirect(reverse('polls:index'))
 
-    # Validate old password
-    old_password = request.POST.get('old_password')
-    if not request.user.check_password(old_password):
-        return render(request, 'polls/change_password.html', {
-            'error_message': 'Incorrect old password.',
-        }, status=400)
+    if request.method == 'POST':
+        form = PasswordChangeForm(
+            user=request.user,
+            data=request.POST
+        )
 
-    # See if password fields are filled
-    new_password = request.POST.get('new_password')
-    new_password_confirm = request.POST.get('new_password_confirm')
-    if not new_password or not new_password_confirm:
-        return render(request, 'polls/change_password.html', {
-            'error_message': 'Please fill all password fields.',
-        }, status=400)
+        if form.is_valid():
+            user = form.save()
 
-    # See if new passwords match
-    if new_password != new_password_confirm:
-        return render(request, 'polls/change_password.html', {
-            'error_message': 'The new passwords do not match.',
-        }, status=400)
+            update_session_auth_hash(request, user)
+            user.profile.has_changed_password = True
+            user.profile.save()
 
-    # See if user is trying to use the old password as the new one
-    if new_password == old_password:
-        return render(request, 'polls/change_password.html', {
-            'error_message': 'The new password must be different from the old password.',
-        }, status=400)
-    
-    request.user.set_password(new_password)
-    request.user.save()
-    # Update the UserProfile to indicate that the user has changed their password
-    profile, created = UserProfile.objects.get_or_create(user=request.user)
-    profile.has_changed_password = True
-    profile.save()
-    return render(request, 'polls/redirect.html', {
-        'message': 'Your password has been changed successfully.'
+            return render(request, 'polls/redirect.html', {
+            'message': 'Your password has been changed successfully.'
     })
+
+    else:
+        form = PasswordChangeForm(user=request.user)
+
+    return render(
+        request,
+        'polls/change_password.html',
+        {'form': form}
+    )
 
 @login_required
 def change_password(request):
@@ -81,16 +69,24 @@ def change_password(request):
 
 @login_required
 def vote(request, question_id):
+    # Only allow POST 
     if request.method != 'POST':
         return HttpResponseRedirect(reverse('polls:detail', args=(question_id,)))
 
-    # User must have changed their password before voting
     question = get_object_or_404(Question, pk=question_id)
-    if request.user.profile.has_changed_password is False:
+    user=request.user # SAFE
+    print("begin request.POST print:")
+    print(request.POST)
+    #username = request.POST.get('username') # UNSAFE
+    #user = User.objects.get(username=username) #UNSAFE
+
+    # User must have changed their password before voting
+    if user.profile.has_changed_password is False:
         return render(request, 'polls/detail.html', {
             'question': question,
             'error_message': 'You must change your password before voting!',
         }, status=403)
+    
     # Can't vote on expired questions
     if not question.is_active():
         return render(request, 'polls/detail.html', {
@@ -98,6 +94,7 @@ def vote(request, question_id):
             'error_message': 'This question is not currently accepting votes.',
         }, status=400)
 
+    # Validate that choice actually refers to the question
     try:
         selected_choice = question.choices.get(pk=request.POST['choice'])
     except (KeyError, Choice.DoesNotExist, ValueError):
@@ -106,19 +103,27 @@ def vote(request, question_id):
             'error_message': 'Please select one of the available choices.',
         }, status=400)
 
-    if Vote.objects.filter(user=request.user, question=question).exists():
-        return HttpResponseRedirect(reverse('polls:results', args=(question.id,)))
-
+    # At this point we have a valid vote. See if question is active
     try:
-        with transaction.atomic():
-            if not question.is_active():
-                return render(request, 'polls/detail.html', {
-                    'question': question,
-                    'error_message': 'This question is not currently accepting votes.',
+        if not question.is_active():
+            return render(request, 'polls/detail.html', {
+                'question': question,
+                'error_message': 'This question is not currently accepting votes.',
                 }, status=400)
-            Vote.objects.create(user=request.user, question=question, choice=selected_choice)
-            Choice.objects.filter(pk=selected_choice.pk).update(votes=F('votes') + 1)
+        
+        with transaction.atomic():
+            existing_vote = Vote.objects.filter(user=user, question=question).first()
+            
+            # If the user has already voted, update their choice
+            if existing_vote:
+                print(f"User {user.username} has already voted on question {question.id}. Updating their choice.")
+                existing_vote.choice = selected_choice
+                existing_vote.save()
+            else:
+                print(f"User {user.username} has not voted on question {question.id}. Creating a new vote.")
+                Vote.objects.create(user=user, question=question, choice=selected_choice)
+
     except IntegrityError:
         return HttpResponseRedirect(reverse('polls:results', args=(question.id,)))
-
+    print("returning successfully")
     return HttpResponseRedirect(reverse('polls:results', args=(question.id,)))

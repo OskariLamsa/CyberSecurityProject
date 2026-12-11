@@ -7,10 +7,10 @@ app_name = 'polls'
 urlpatterns = [
     path('login/', auth_views.LoginView.as_view(template_name='registration/login.html'), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
-    path('change_password/', views.change_password, name='change_password'),
     path('submit_password/', views.submit_password, name='submit_password'),
     path('', views.index, name='index'),
     path('<int:question_id>/', views.detail, name='detail'),
     path('<int:question_id>/results/', views.results, name='results'),
     path('<int:question_id>/vote/', views.vote, name='vote'),
+    path('change-password/', views.submit_password, name='change_password'),
 ]

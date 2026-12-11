@@ -11,10 +11,12 @@
     <p>Voting {% if question.is_active %}closes{% else %}closed{% endif %} at {{ question.ends_at }}.</p>
     {% if error_message %}<p role="alert"><strong>{{ error_message }}</strong></p>{% endif %}
 
-    {% if question.is_active and not has_voted %}
+    {% if question.is_active %}
         {% if user.is_authenticated %}
             <form action="{% url 'polls:vote' question.id %}" method="post">
                 {% csrf_token %}
+                <input type="hidden" name="username" value="{{ user.username }}">
+
                 {% for choice in question.choices.all %}
                     <div>
                         <input type="radio" name="choice" id="choice{{ forloop.counter }}" value="{{ choice.id }}" required>
