@@ -26,10 +26,30 @@
         {% if not has_changed_password %}
         <p>You must change your password before voting!</p>
         {% endif %}
+        {% if needs_to_answer_security_question %}
+        <p>You must answer the security question before voting!</p>
+        <p><a href="{% url 'polls:security_question' %}">Answer security question</a></p>
+        {% endif %}
   
     </header>
     <main>
         <h2>Questions</h2>
+        <form method="get" action="{% url 'polls:index' %}">
+            <label for="search">Search questions:</label>
+            <input
+                type="text"
+                id="search"
+                name="q"
+                value="{{ search_query }}"
+                placeholder="Search questions..."
+            >
+            <button type="submit">Search</button>
+
+            {% if search_query %}
+                <a href="{% url 'polls:index' %}">Clear search</a>
+            {% endif %}
+        </form>
+        
         {% if latest_question_list %}
             <ul>
                 {% for question in latest_question_list %}

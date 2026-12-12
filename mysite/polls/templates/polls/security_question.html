@@ -1,0 +1,14 @@
+<h2>Security Question</h2>
+
+    <p>You must answer the following security question in order to set up your account:</p>
+    <p>What was the name of your first pet?</p>
+
+    {% if error %}
+    <p>{{ error }}</p>
+    {% endif %}
+    
+        <form action="{% url 'polls:submit_security_question' %}" method="post">
+            {% csrf_token %}
+            <input type="text" name="answer">
+            <button type="submit">Submit</button>
+        </form>

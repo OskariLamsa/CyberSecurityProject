@@ -4,7 +4,6 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.utils import timezone
-from django.contrib.auth.models import User
 
 
 def default_end_time():
@@ -12,12 +11,13 @@ def default_end_time():
 
 class UserProfile(models.Model):
     user  = models.OneToOneField(
-        User,
+        settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name='profile'
     )
 
     has_changed_password = models.BooleanField(default=False)
+    security_question_answer = models.CharField(max_length=200, blank=True, default='')
 
     def __str__(self):
         return self.user.username
@@ -47,11 +47,19 @@ class Choice(models.Model):
     def __str__(self):
         return self.choice_text
 
-
+# UNSAFE, Cryptographic Failure
+"""
 class Vote(models.Model):
-    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE
+    )
     question = models.ForeignKey(Question, on_delete=models.CASCADE)
-    choice = models.ForeignKey(Choice, on_delete=models.CASCADE, related_name='votes')
+    choice = models.ForeignKey(
+        Choice,
+        on_delete=models.CASCADE,
+        related_name='votes'
+    )
 
     class Meta:
         constraints = [
@@ -62,5 +70,69 @@ class Vote(models.Model):
         ]
 
     def clean(self):
-        if self.choice_id and self.question_id and self.choice.question_id != self.question_id:
-            raise ValidationError({'choice': 'The selected choice must belong to this question.'})
+        if (
+            self.choice_id
+            and self.question_id
+            and self.choice.question_id != self.question_id
+        ):
+            raise ValidationError({
+                'choice': 'The selected choice must belong to this question.'
+            })
+
+# /END UNSAFE, Cryptographic Failure
+"""
+## SAFE, Cryptographic Fix/
+
+class Vote(models.Model):
+    encrypted_user_id = models.TextField()
+    voter_fingerprint = models.CharField(max_length=64)
+    question = models.ForeignKey(Question, on_delete=models.CASCADE)
+    choice = models.ForeignKey(
+        Choice,
+        on_delete=models.CASCADE,
+        related_name='votes'
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['voter_fingerprint', 'question'],
+                name='unique_user_vote_per_question'
+            )
+        ]
+
+    def clean(self):
+        if (
+            self.choice_id
+            and self.question_id
+            and self.choice.question_id != self.question_id
+        ):
+            raise ValidationError({
+                'choice': 'The selected choice must belong to this question.'
+            })
+
+## /END SAFE, Cryptographic Fix
+
+class PasswordResetRequest(models.Model):
+    STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('completed', 'Completed'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='password_reset_requests'
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='pending'
+    )
+
+    def __str__(self):
+        return f"Password reset request: {self.user.username} ({self.status})"
+

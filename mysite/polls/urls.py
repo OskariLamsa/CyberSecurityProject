@@ -13,4 +13,9 @@ urlpatterns = [
     path('<int:question_id>/results/', views.results, name='results'),
     path('<int:question_id>/vote/', views.vote, name='vote'),
     path('change-password/', views.submit_password, name='change_password'),
+    path('security_question/', views.security_question, name='security_question'),
+    path('submit_security_question/', views.submit_security_question, name='submit_security_question'),
+    path('recover_password/', views.recover_password, name='recover_password'),
+    path('recover_password_submit/', views.recover_password_submit, name='recover_password_submit'),
+    path('request_password_reset/', views.request_password_reset, name='request_password_reset'),
 ]
