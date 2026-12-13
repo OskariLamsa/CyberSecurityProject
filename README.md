@@ -1,9 +1,9 @@
 # Employee Polls
 
-A mock web service where a company polls its employees on important questions.
+A mock web service where a company polls its employees anonymously on important questions.
 Admin accounts belong to higher-ups in the company.
 Admins create user accounts, and questions.
-Users (employees) answer the questions.
+Users (employees) anonymously answer the questions.
 
 ## Installation
 ### Windows
