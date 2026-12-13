@@ -93,3 +93,19 @@ The application will remind you of these things on the /polls/ page.
 The databases also come with pre-existing questions and votes. You can
 look at mysite/polls/management/commands/generate_demo_db.py to see how the
 databases are populated if you are interested, but it is not required.
+
+## Help
+If you need to for whatever reason restore a database to its original state, you can do the following. 1: Make sure you know which security mode you are using, and that in views.py and in models.py, you have set the fixes to either unsafe or safe mode, as told in the essay. They should correspond you security mode.
+/// 2: Run this
+
+```
+python manage.py generate_demo_db --security-version unsafe
+```
+or 
+```
+python manage.py generate_demo_db --security-version safe
+```
+Depending on which database you wish to restore.
+
+### If all else fails
+You could maybe try installing the project again at a different location
