@@ -1,25 +1,53 @@
 # Employee Polls
 
-A small Django app where staff (admin) users create time-limited, multiple-choice
-questions and authenticated employees vote once per question.
+A mock web service where a company polls its employees on important questions.
+Admin accounts belong to higher-ups in the company.
+Admins create user accounts, and questions.
+Users (employees) answer the questions.
 
 ## Installation
 ### Windows
 ```
 git clone https://github.com/OskariLamsa/CyberSecurityProject
 cd CyberSecurityProject
+cd mysite
 poetry install --no-root
 poetry env activate
 ```
-paste the output of the command to enter the environment. After that,
+paste the output of the command to enter the environment.
+
+## Usage
+The following command sets the project to use the "unsafe" settings. Run it first.
 ```
 set DJANGO_SETTINGS_MODULE=mysite.settings_unsafe
 ```
-Then navigate to 127.0.0.1:8000/polls
+Then run server:
+```
+python3 manage.py runserver
+```
+Then navigate to 127.0.0.1:8000/polls.
+You can now technically start testing and using the server, but please read below
+before you do. It is important!
+
+## Instructions
+
+This project has two settings modes. The unsafe version, which you set in the instructions
+above, and a safe version. The reason for this is because the safe and unsafe implementations
+differ in their models, which means they differ in databases, and in migrations...
+
+I HIGHLY RECOMMEND that you test all the unsafe features first, then stop the server, make the line-by-line changes
+as told in the essay, and finally run:
+```
+set DJANGO_SETTINGS_MODULE=mysite.settings_safe
+```
+to switch the app to use the safe database. Then you can test all the vulnerability fixes.
+If you instead try to switch between unsafe and safe modes and make all the line-by-line
+changes to test every vulnerability one-by-one, you will at best tear your hair out from the
+amount of work, or at worst, break the app.
 
 `/polls/` is for users and `/admin/` is for user account and questions creation.
 For the purposes of making the testing easier, the users, and admin user have
-already been made. They are as follows:
+already been made.
 Regular users:
 ```
 alice, bob, charlie
@@ -31,6 +59,7 @@ admin
 
 All accounts have the same password: `password123`
 
+
 The databases also come with pre-existing questions and votes. You can
 look at mysite/polls/management/commands/generate_demo_db.py to see how the
-databases are populated, but it is not required.
+databases are populated if you are interested, but it is not required.
