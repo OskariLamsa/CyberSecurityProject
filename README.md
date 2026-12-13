@@ -69,7 +69,7 @@ export DJANGO_SETTINGS_MODULE=mysite.settings_safe
 ```
 to switch the app to use the safe database. Then you can test all the vulnerability fixes.
 If you instead try to switch between unsafe and safe modes and make all the line-by-line
-changes to test every vulnerability one-by-one, you will at best tear your hair out from the
+changes to compare every vulnerability to its fix one-by-one, you will at best tear your hair out from the
 amount of work, or at worst, break the app.
 
 `/polls/` is the site for users and `/admin/` takes you to the admin login and dashboard where user account and questions creation is done.
@@ -95,7 +95,7 @@ look at mysite/polls/management/commands/generate_demo_db.py to see how the
 databases are populated if you are interested, but it is not required.
 
 ## Help
-If you need to for whatever reason restore a database to its original state, you can do the following. 1: Make sure you know which security mode you are using, and that in views.py and in models.py, you have set the fixes to either unsafe or safe mode, as told in the essay. They should correspond you security mode.
+If you need to for whatever reason restore a database to its original state, you can do the following. 1: Make sure you know which security mode you are using, and that in views.py and in models.py, you have set the fixes to either unsafe or safe mode, as told in the essay. They should correspond your security mode.
 /// 2: Run this
 
 ```
