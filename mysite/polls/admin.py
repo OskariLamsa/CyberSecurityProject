@@ -1,11 +1,15 @@
 from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import Group
 from django.contrib.auth.password_validation import validate_password
-from .models import Choice, Question, Vote
-from django.contrib import admin
+from django.conf import settings
 from django import forms
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from .models import PasswordResetRequest, UserProfile
+from .models import PasswordResetRequest, UserProfile, AuditLog, Choice, Question, Vote
+
+admin.site.unregister(Group)
 
 class ChoiceInline(admin.TabularInline):
     model = Choice
@@ -19,6 +23,62 @@ class QuestionAdmin(admin.ModelAdmin):
     list_display = ('question_text', 'starts_at', 'ends_at')
     list_filter = ('starts_at', 'ends_at')
     inlines = [ChoiceInline]
+
+    def save_model(self, request, obj, form, change):
+            # Remember whether this is a new question.
+            is_new_obj = not change
+            super().save_model(request, obj, form, change)
+    
+            # Only record the event in safe mode.
+            if settings.SECURITY_MODE == "safe":
+                object_type = type(obj).__name__
+                if is_new_obj:
+                    print(f"Logged {object_type} creation")
+                    AuditLog.objects.create(
+                        administrator=request.user,
+                        action="create",
+                        target=f"{object_type}: {obj}",
+                        details=f"Created a new {object_type} question."
+                    )
+                else:
+                    print(f"Logged {object_type} edit")
+                    AuditLog.objects.create(
+                        administrator=request.user,
+                        action="edit",
+                        target=f"{object_type}: {obj}",
+                        details=f"Edited {object_type}."
+                    )
+    
+    def delete_model(self, request, obj):
+        target = f"Question: {obj.question_text}"
+        super().delete_model(request, obj)
+
+        # Only record the event in safe mode.
+        if settings.SECURITY_MODE == "safe":
+            print("Logged question deletion")
+            AuditLog.objects.create(
+                administrator=request.user,
+                action="delete",
+                target=target,
+                details="Deleted question."
+            )
+
+    def delete_queryset(self, request, queryset):
+        deleted_questions = list(
+            queryset.values_list('question_text', flat=True)
+        )
+
+        super().delete_queryset(request, queryset)
+
+        if settings.SECURITY_MODE == "safe":
+            print("Logged queryset deletion")
+
+            AuditLog.objects.create(
+                administrator=request.user,
+                action="delete",
+                target=f"Questions: {', '.join(deleted_questions)}",
+                details=f"Deleted {len(deleted_questions)} questions."
+            )
 
 #used in the safe version of the app
 class PasswordResetRequestAdminForm(forms.ModelForm):
@@ -38,6 +98,7 @@ class PasswordResetRequestAdminForm(forms.ModelForm):
     class Meta:
         model = PasswordResetRequest
         fields = ['user', 'status']
+        
 
     def clean(self):
         cleaned_data = super().clean()
@@ -108,3 +169,110 @@ class PasswordResetRequestAdmin(admin.ModelAdmin):
             )
             profile.has_changed_password = False
             profile.save()
+
+            if settings.SECURITY_MODE == "safe":
+                print("Logged password reset approval")
+                AuditLog.objects.create(
+                    administrator=request.user,
+                    action="password reset approval",
+                    target=f"{user.username}",
+                    details=f"password reset for {user.username}"
+                )
+
+
+
+@admin.register(AuditLog)
+class AuditLogAdmin(admin.ModelAdmin):
+    list_display = (
+        'timestamp',
+        'administrator',
+        'action',
+        'target',
+    )
+
+    list_filter = ('action', 'timestamp')
+    search_fields = ('target', 'details', 'administrator__username')
+    ordering = ('-timestamp',)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+User = get_user_model()
+
+# Replacing django's admin with a custom one
+admin.site.unregister(User)
+
+
+@admin.register(User)
+class AuditedUserAdmin(UserAdmin):
+
+# The idea of this custom admin class is that we are appending logging
+# into all relevant actions. We use super() to do the action as normal
+# and then save the log into the database if we are in safe mode.
+# Every time we log, there should also be a print visible in console.
+
+    def save_model(self, request, obj, form, change):
+        # Remember whether this is a new user.
+        is_new_obj = not change
+        super().save_model(request, obj, form, change)
+
+        # Only record the event in safe mode.
+        if settings.SECURITY_MODE == "safe":
+            object_type = type(obj).__name__
+            if is_new_obj:
+                print(f"Logged {object_type} creation")
+                AuditLog.objects.create(
+                    administrator=request.user,
+                    action="create",
+                    target=f"{object_type}: {obj}",
+                    details=f"Created a new {object_type} account."
+                )
+            else:
+                print(f"Logged {object_type} edit")
+                AuditLog.objects.create(
+                    administrator=request.user,
+                    action="edit",
+                    target=f"{object_type}: {obj}",
+                    details=f"Edited {object_type}."
+                )
+
+    def delete_model(self, request, obj):
+        target = f"User: {obj.username}"
+        super().delete_model(request, obj)
+
+        # Only record the event in safe mode.
+        if settings.SECURITY_MODE == "safe":
+            print("Logged user deletion")
+            AuditLog.objects.create(
+                administrator=request.user,
+                action="delete",
+                target=target,
+                details="Deleted user account."
+            )
+
+    def delete_queryset(self, request, queryset):
+        deleted_users = list(
+            queryset.values_list('username', flat=True)
+        )
+
+        super().delete_queryset(request, queryset)
+
+        if settings.SECURITY_MODE == "safe":
+            print("Logged queryset deletion")
+
+            AuditLog.objects.create(
+                administrator=request.user,
+                action="delete",
+                target=f"Users: {', '.join(deleted_users)}",
+                details=f"Deleted {len(deleted_users)} user accounts."
+            )
+"""
+@admin.register(Question)
+class AuditedQuestionAdmin(UserAdmin):
+"""    

@@ -9,7 +9,7 @@ from django.urls import reverse
 from django.conf import settings
 from polls.crypto import generate_voter_fingerprint, encrypt_user_id
 
-from .models import Choice, Question, Vote, UserProfile, PasswordResetRequest
+from .models import Choice, Question, Vote, UserProfile, PasswordResetRequest, AuditLog
 
 
 def index(request):
@@ -173,6 +173,15 @@ def request_password_reset(request):
         })
 
     PasswordResetRequest.objects.create(user=user)
+    if settings.SECURITY_MODE == "safe":
+        print("Logged password reset request")
+        AuditLog.objects.create(
+            administrator=None,
+            action="password reset request",
+            target=f"User: {username}",
+            details=f"password reset for {username} requested"
+        )
+
 
     return render(request, 'polls/recover_password.html', {
         'security_mode': settings.SECURITY_MODE,
@@ -227,9 +236,9 @@ def vote(request, question_id):
     # SAFE, Broken Access Control Fix/
     user=request.user
     # /END SAFE, Broken Access Control Fix 
-    
-    # UNSAFE, Broken Access Control/
     """
+    # UNSAFE, Broken Access Control/
+    
     User = get_user_model()
     username = request.POST.get('username') # UNSAFE
     user = User.objects.get(username=username) #UNSAFE

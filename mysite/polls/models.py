@@ -113,6 +113,7 @@ class Vote(models.Model):
 
 ## /END SAFE, Cryptographic Fix
 
+# Used by safe mode as a mechanism to reset a password
 class PasswordResetRequest(models.Model):
     STATUS_CHOICES = [
         ('pending', 'Pending'),
@@ -135,4 +136,37 @@ class PasswordResetRequest(models.Model):
 
     def __str__(self):
         return f"Password reset request: {self.user.username} ({self.status})"
+
+# Logging for the app. Mostly admin actions
+class AuditLog(models.Model):
+    ACTION_CHOICES = [
+        ('login', 'Admin login'),
+        ('logout', 'Admin logout'),
+        ('create', 'Created object'),
+        ('update', 'Modified object'),
+        ('delete', 'Deleted object'),
+        ('password_reset', 'Password reset'),
+        ('failed_login', 'Failed login'),
+    ]
+
+    administrator = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
+
+    action = models.CharField(
+        max_length=30,
+        choices=ACTION_CHOICES
+    )
+
+    target = models.CharField(max_length=200)
+
+    timestamp = models.DateTimeField(auto_now_add=True)
+
+    details = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.action}: {self.target}"
 
