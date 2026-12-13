@@ -179,20 +179,37 @@ class PasswordResetRequestAdmin(admin.ModelAdmin):
                     details=f"password reset for {user.username}"
                 )
 
-
-
 @admin.register(AuditLog)
 class AuditLogAdmin(admin.ModelAdmin):
+
     list_display = (
         'timestamp',
         'administrator',
         'action',
         'target',
+        'details',
     )
 
-    list_filter = ('action', 'timestamp')
-    search_fields = ('target', 'details', 'administrator__username')
+    list_filter = (
+        'action',
+        'timestamp',
+    )
+
+    search_fields = (
+        'target',
+        'details',
+        'administrator__username',
+    )
+
     ordering = ('-timestamp',)
+
+    readonly_fields = (
+        'administrator',
+        'action',
+        'target',
+        'timestamp',
+        'details',
+    )
 
     def has_add_permission(self, request):
         return False
@@ -272,7 +289,3 @@ class AuditedUserAdmin(UserAdmin):
                 target=f"Users: {', '.join(deleted_users)}",
                 details=f"Deleted {len(deleted_users)} user accounts."
             )
-"""
-@admin.register(Question)
-class AuditedQuestionAdmin(UserAdmin):
-"""    

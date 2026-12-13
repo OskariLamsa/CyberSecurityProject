@@ -48,7 +48,7 @@ class Choice(models.Model):
         return self.choice_text
 
 # UNSAFE, Cryptographic Failure
-"""
+
 class Vote(models.Model):
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -80,9 +80,9 @@ class Vote(models.Model):
             })
 
 # /END UNSAFE, Cryptographic Failure
-"""
-## SAFE, Cryptographic Fix/
 
+## SAFE, Cryptographic Fix/
+"""
 class Vote(models.Model):
     encrypted_user_id = models.TextField()
     voter_fingerprint = models.CharField(max_length=64)
@@ -110,7 +110,7 @@ class Vote(models.Model):
             raise ValidationError({
                 'choice': 'The selected choice must belong to this question.'
             })
-
+"""
 ## /END SAFE, Cryptographic Fix
 
 # Used by safe mode as a mechanism to reset a password

@@ -17,7 +17,7 @@ def index(request):
 
     if search_query:
         if settings.SECURITY_MODE == "unsafe":
-            # UNSAFE: user input is inserted directly into SQL.
+            # user input is inserted directly into SQL.
             sql = (
                 "SELECT * FROM polls_question "
                 f"WHERE question_text LIKE '%{search_query}%' "
@@ -26,7 +26,7 @@ def index(request):
             latest_question_list = Question.objects.raw(sql)
 
         else:
-            # SAFE: Let Django handle the query safely.
+            # Let Django handle the query safely.
             latest_question_list = (
                 Question.objects
                 .filter(question_text__icontains=search_query)
@@ -86,14 +86,14 @@ def detail(request, question_id):
 
     if request.user.is_authenticated:
         if settings.SECURITY_MODE == "unsafe":
-            # UNSAFE: identify the voter using the direct user relationship.
+            # identify the voter using the direct user relationship.
             has_voted = Vote.objects.filter(
                 user=request.user,
                 question=question
             ).exists()
 
         else:
-            # SAFE: identify the voter using a keyed fingerprint.
+            # identify the voter using a keyed fingerprint.
             from polls.crypto import generate_voter_fingerprint
 
             fingerprint = generate_voter_fingerprint(
@@ -233,17 +233,20 @@ def vote(request, question_id):
         return HttpResponseRedirect(reverse('polls:detail', args=(question_id,)))
 
     question = get_object_or_404(Question, pk=question_id)
-    # SAFE, Broken Access Control Fix/
-    user=request.user
-    # /END SAFE, Broken Access Control Fix 
-    """
+
     # UNSAFE, Broken Access Control/
     
     User = get_user_model()
     username = request.POST.get('username') # UNSAFE
     user = User.objects.get(username=username) #UNSAFE
-    """
+    
     # /END UNSAFE, Broken Access Control
+
+    # SAFE, Broken Access Control Fix/
+    """
+    user=request.user
+    """
+    # /END SAFE, Broken Access Control Fix 
 
     # User must have changed their password before voting
     if user.profile.has_changed_password is False:
@@ -289,7 +292,7 @@ def vote(request, question_id):
 
 
             # UNSAFE, Cryptographic Failure/
-            """
+            
             existing_vote = Vote.objects.filter(user=user, question=question).first()
             # If the user has already voted, update their choice
             if existing_vote:
@@ -300,8 +303,9 @@ def vote(request, question_id):
                 print(f"User {user.username} has not voted on question {question.id}. Creating a new vote.")
                 Vote.objects.create(user=user, question=question, choice=selected_choice)
             # /END UNSAFE, Cryptographic Failure
-            """
+            
             ## SAFE, Cryptographic Fix/
+            """
             fingerprint = generate_voter_fingerprint(user.id, question.id)
             encrypted_id = encrypt_user_id(user.id)
             Vote.objects.update_or_create(
@@ -309,7 +313,7 @@ def vote(request, question_id):
                 question=question,
                 defaults={'encrypted_user_id': encrypted_id, 'choice': selected_choice}
             )
-            
+            """
             ## /END SAFE, Cryptographic Fix
     except IntegrityError:
         return HttpResponseRedirect(reverse('polls:results', args=(question.id,)))

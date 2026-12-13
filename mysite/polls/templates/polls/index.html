@@ -15,20 +15,22 @@
                 <button type="submit">Log out</button>
             </form>
             <p><a href="{% url 'polls:change_password' %}">Change password</a></p>
+            {% if not has_changed_password %}
+            <p>You must change your password before voting!</p>
+            {% endif %}
+
+            {% if needs_to_answer_security_question %}
+            <p>You must answer the security question before voting!</p>
+            <p><a href="{% url 'polls:security_question' %}">Answer security question</a></p>
+            {% endif %}
+            
         {% else %}
             <p><a href="{% url 'polls:login' %}">Log in to vote</a></p>
+            <p><a href="{% url 'polls:recover_password' %}">Forgot password?</a></p>
         {% endif %}
 
         {% if perms.polls.add_question %}
         <p><a href="{% url 'admin:index' %}">Manage questions</a></p>
-        {% endif %}
-
-        {% if not has_changed_password %}
-        <p>You must change your password before voting!</p>
-        {% endif %}
-        {% if needs_to_answer_security_question %}
-        <p>You must answer the security question before voting!</p>
-        <p><a href="{% url 'polls:security_question' %}">Answer security question</a></p>
         {% endif %}
   
     </header>
