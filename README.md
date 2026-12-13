@@ -77,6 +77,9 @@ admin
 
 All accounts have the same password: `password123`
 
+Note that before a user can vote on questions, they have to change their password.
+If you are on unsafe mode, a user must also answer the security question.
+The application will remind you of these things on the /polls/ page.
 
 The databases also come with pre-existing questions and votes. You can
 look at mysite/polls/management/commands/generate_demo_db.py to see how the
