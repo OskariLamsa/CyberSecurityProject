@@ -36,8 +36,13 @@ VOTER_ENCRYPTION_KEY='gFy9eBifcpCw6jTiR6lMNDKp9jzebO8qi31xXoVS028='
 ```
 ## Usage
 The following command sets the project to use the "unsafe" settings. Run it first.
+### Security mode setting for windows
 ```
 set DJANGO_SETTINGS_MODULE=mysite.settings_unsafe
+```
+### Security mode setting for Linux
+```
+export DJANGO_SETTINGS_MODULE=mysite.settings_unsafe
 ```
 Then run server:
 ```
@@ -54,9 +59,13 @@ above, and a safe version. The reason for this is because the safe and unsafe im
 differ in their models, which means they differ in databases, and in migrations...
 
 I HIGHLY RECOMMEND that you test all the unsafe features first, then stop the server, make the line-by-line changes
-as told in the essay, and finally run:
+as told in the essay, and finally run on windows:
 ```
 set DJANGO_SETTINGS_MODULE=mysite.settings_safe
+```
+or on linux:
+```
+export DJANGO_SETTINGS_MODULE=mysite.settings_safe
 ```
 to switch the app to use the safe database. Then you can test all the vulnerability fixes.
 If you instead try to switch between unsafe and safe modes and make all the line-by-line
