@@ -22,6 +22,18 @@ cd CyberSecurityProject/mysite
 poetry install --no-root
 eval $(poetry env activate)
 ```
+
+Then, whether you are using windows or linux, you must create a file called `.env` in the mysite directory.
+Run:
+```
+python3 secret_generator.py
+```
+This will print 3 secret keys that the application needs. Put them in the .env file, which should look approximately like this:
+```
+DJANGO_SECRET_KEY='0!)x7*ghkk1*xpt^a@icri!-^$tc^no3h*x&+$&t(-ry+4qhkr'
+VOTER_HMAC_KEY='72458183302aec914047fc801b2b2aa7ddfa7eceb2988ef94e13425489cca0f9'
+VOTER_ENCRYPTION_KEY='gFy9eBifcpCw6jTiR6lMNDKp9jzebO8qi31xXoVS028='
+```
 ## Usage
 The following command sets the project to use the "unsafe" settings. Run it first.
 ```
