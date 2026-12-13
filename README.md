@@ -9,13 +9,19 @@ Users (employees) answer the questions.
 ### Windows
 ```
 git clone https://github.com/OskariLamsa/CyberSecurityProject
-cd CyberSecurityProject
-cd mysite
+cd CyberSecurityProject/mysite
 poetry install --no-root
 poetry env activate
 ```
 paste the output of the command to enter the environment.
 
+### Linux
+```
+git clone https://github.com/OskariLamsa/CyberSecurityProject
+cd CyberSecurityProject/mysite
+poetry install --no-root
+eval $(poetry env activate)
+```
 ## Usage
 The following command sets the project to use the "unsafe" settings. Run it first.
 ```
@@ -45,7 +51,7 @@ If you instead try to switch between unsafe and safe modes and make all the line
 changes to test every vulnerability one-by-one, you will at best tear your hair out from the
 amount of work, or at worst, break the app.
 
-`/polls/` is for users and `/admin/` is for user account and questions creation.
+`/polls/` is the site for users and `/admin/` takes you to the admin login and dashboard where user account and questions creation is done.
 For the purposes of making the testing easier, the users, and admin user have
 already been made.
 Regular users:
