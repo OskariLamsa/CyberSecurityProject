@@ -13,7 +13,7 @@ cd CyberSecurityProject/mysite
 poetry install --no-root
 poetry env activate
 ```
-paste the output of the command to enter the environment.
+copy-paste the output of the command and hit enter to enterthe environment.
 
 ### Linux
 ```
